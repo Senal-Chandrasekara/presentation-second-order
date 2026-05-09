@@ -1,0 +1,635 @@
+\documentclass[10pt,xcolor={dvipsnames}]{beamer}
+
+\usetheme{blei}
+
+%%%%%%%%%%%%%%%%
+% BASIC SETUP  %
+%%%%%%%%%%%%%%%%
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{physics}
+\usepackage{pgf}
+\usepackage{subfig}
+\usepackage{marvosym}
+\usepackage[normalem]{ulem}
+\usepackage{ragged2e}
+\usepackage{xcolor}
+\usepackage{xparse}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{references.bib}
+%%%%%%%%%%%%%%%%
+% NOTES        %
+%%%%%%%%%%%%%%%%
+
+\usepackage{pgfpages}
+\setbeamertemplate{note page}{\pagecolor{yellow!5}\vfill\insertnote\vfill}
+\setbeamertemplate{caption}[numbered]
+\NewDocumentCommand\notes{>{\SplitList{;}}m}
+{
+\note{
+\begin{itemize}
+\ProcessList{#1}{\insertitem}
+\end{itemize}
+}
+}
+
+\newcommand\insertitem[1]{\item #1}
+
+%%%%%%%%%%%%%%%%
+% COMMANDS     %
+%%%%%%%%%%%%%%%%
+
+\newcommand{\xmax}{x_{\text{max}}}
+\newcommand{\Kmax}{K_{\text{max}}}
+
+\newcommand{\bx}{{\boldsymbol x}}
+\newcommand{\blambda}{{\boldsymbol \lambda}}
+\newcommand{\bu}{{\boldsymbol u}}
+\newcommand{\bbarxnull}{\overline{{\boldsymbol x}_0}}
+\newcommand{\bbaru}{\overline{{\boldsymbol u}}}
+
+\DeclareMathOperator{\Pareto}{\mathsf{Pareto}}
+\DeclareMathOperator{\Exp}{\mathsf{Exp}}
+
+\newcommand{\orderedregion}{\mathcal{R}}
+\newcommand{\likelihood}{\mathcal{L}}
+
+\newcommand{\barx}[1]{\overline{x_{#1}}}
+\newcommand{\baru}[1]{\overline{u_{#1}}}
+
+\definecolor{mplblue}{HTML}{1f77b4}
+\definecolor{mplorange}{HTML}{ff7f0e}
+
+%%%%%%%%%%%%%%%%
+% TITLE        %
+%%%%%%%%%%%%%%%%
+
+\title{Significant Wave Height Estimation Incorporating Second-Order Scattering}
+\author{Reza Shahidi \& Senal Chandrasekara}
+\date{May 2026}
+\logo{
+    \includegraphics[height=0.8cm]{logo.png}
+}
+%%%%%%%%%%%%%%%%
+% DOCUMENT     %
+%%%%%%%%%%%%%%%%
+
+\begin{document}
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%% BACKGROUND %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
+\begin{frame}{Introduction: Traditional Techniques}
+
+\begin{itemize}
+\item HF radar has been used for over 50 years to extract ocean surface wave parameters.
+\vspace{0.3cm}
+\item Traditionally, the received electric voltages are transformed into the Doppler spectrum.
+\vspace{0.3cm}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.5\textwidth]{doppler_spectrum.jpg}
+\caption{Example HF-radar Doppler spectrum \cite{meadows2013hfradar}.}
+\label{fig:doppler_spectrum}
+\end{figure}
+
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{}
+\begin{itemize}
+\item The ocean wave spectrum is then estimated from the second-order Doppler continuum [2--3].
+
+\vspace{0.3cm}
+\item Significant wave height (SWH), wave period, and wave direction are subsequently retrieved from the extracted ocean wave spectrum.
+\vspace{0.3cm}
+\item However, spectral-domain processing introduces multiple intermediate inversion stages, increasing computational complexity and sensitivity to spectral noise and modeling assumptions.
+\vspace{0.3cm}
+\item This motivates investigating direct time-domain mappings between HF radar voltages and ocean wave parameters while compensating for second-order scattering effects.
+
+\end{itemize}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Introduction: First-Order Scattering and the Linear Relationship Between Radar Voltage and SWH}
+
+\begin{columns}[T]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% LEFT COLUMN
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{column}{0.6\textwidth}
+
+\begin{itemize}
+
+\item Under single-scatter assumptions, the received HF-radar voltage is linearly proportional to local ocean surface elevation [4].
+
+\vspace{0.3cm}
+
+\item Since the envelope statistics of $\xi$ are Rayleigh-distributed, the same holds for voltage magnitudes.
+
+\vspace{0.3cm}
+
+\item Therefore, simple linear operations on received voltages provide a direct, physics-based estimator for SWH.
+
+\end{itemize}
+
+\vspace{0.2cm}
+
+\begin{equation}
+\mathbb{E}\left[E^{+}_{0,n,(upper,k)}\right]
+\propto
+\mu
+\propto
+H_s
+\label{eq:first_order_linear_relation}
+\end{equation}
+
+\end{column}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% RIGHT COLUMN
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{column}{0.4\textwidth}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{weighted_linear_model.png}
+\caption{Approach of fitting the weights to higher-indexed rank-ordered statistics}
+\label{fig:first_order_linear_model}
+\end{figure}
+
+\end{column}
+
+\end{columns}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%% WALSH TECHNIQUE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Methodology: Whole-space Formulation from Walsh’s Rough-surface Setup}
+
+\begin{columns}[T]
+
+% LEFT COLUMN
+\begin{column}{0.6\textwidth}
+\begin{itemize}
+
+\item The ocean surface is represented as $z=\xi(x, y)$.
+\vspace{0.3cm}
+\item  A Heaviside function $h(z - \xi)$ embeds the interface into a single medium description.
+\vspace{0.1cm}
+\item Material parameters $(\epsilon, \sigma)$ become piecewise via $h$, enabling Maxwell’s equations to be manipulated without explicit boundary conditions at every step.
+\vspace{0.1cm}
+\item Goal: Reduce scattering to an equation for the surface field (eventually its normal component).
+
+\end{itemize}
+\end{column}
+
+% RIGHT COLUMN
+\begin{column}{0.4\textwidth}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{rough-surface.png}
+\caption{Walsh rough-surface geometry used for the whole-space formulation.}
+\label{fig:rough_surface_geometry}
+\end{figure}
+
+\end{column}
+\end{columns}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Methodology: Operator Form and Neumann-Series Solution}
+
+\begin{itemize}
+
+\item The surface-field integral equation is reformulated using transform operators $T_1$ and $T_2$. 
+\vspace{0.3cm}
+\item Assuming $T_1$ is invertible, the scattered field expanded using a Neumann-series representation.
+
+\end{itemize}
+
+\begin{equation}
+\left(E^{+}_{0_n}\right)_2
+=
+T_1
+\left(
+\left(E^{+}_{0_n}\right)_1
+\right)
+\label{eq:second_order_operator}
+\end{equation}
+
+\vspace{0.3cm}
+
+\begin{itemize}
+
+\item In [6], it was shown that
+
+\end{itemize}
+
+\begin{equation}
+\left(E^{+}_{0_n}\right)_1
+\propto
+\xi
+\label{eq:first_order_surface_relation}
+\end{equation}
+
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%% Neumann Series %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{}
+\begin{itemize}
+\vspace{0.2cm}
+\item Considering a slowly varying proportionality constant $M(\rho)$,
+\vspace{0.2cm}
+\begin{equation}
+\left(E^{+}_{0_n}\right)_1
+=
+M(\rho)\xi
+\label{eq:scaled_first_order_field}
+\end{equation}
+
+\begin{equation}
+\therefore
+\left(E^{+}_{0_n}\right)_2
+=
+T_1(M\xi)
+\label{eq:transformed_second_order_field}
+\end{equation}
+
+
+\item Expanding the transform operator yields
+
+\begin{equation}
+\left(E^{+}_{0_n}\right)_2
+=
+\nabla_{x,y}\xi
+\cdot
+\left(
+\nabla_{x,y}(M(\rho)\xi)
+\right)
+*
+\frac{F(\rho)e^{-jk\rho}}{2\pi\rho}
+\label{eq:expanded_transform}
+\end{equation}
+
+\vspace{0.2cm}
+
+\item Applying the small-slope approximation together with the product rule gives
+
+\begin{equation}
+\left(E^{+}_{0_n}\right)_2
+=
+M(\rho)\,
+\frac{d\xi^{\,2}}{d\rho}
+*
+\frac{F(\rho)e^{-jk\rho}}{2\pi\rho}
+\label{eq:small_slope_result}
+\end{equation}
+
+\end{itemize}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{}
+\begin{itemize}
+
+\begin{equation}
+\therefore
+\left(E^{+}_{0_n}\right)_2
+\propto
+\xi^{\,2}
+\label{eq:quadratic_surface_dependence}
+\end{equation}
+
+\item Quadratic dependence can then be illustrated considering the Neumann expansion as done in [5].
+
+\begin{equation}
+\therefore
+E^{+}_{0_n}
+=
+A\xi^{\,2}
++
+B\xi
++
+C
+\label{eq:quadratic_voltage_model}
+\end{equation}
+
+% \item Second-order scattering introduces a quadratic dependence between HF-radar voltages and SWH.
+
+% \vspace{0.3cm}
+
+% \item The received voltage can therefore be approximated as
+
+% \begin{equation}
+% E^{+}_{0,n}
+% \simeq
+% AH_s^2 + BH_s + C
+% \label{eq:quadratic_model}
+% \end{equation}
+
+% \vspace{0.2cm}
+
+\item Coefficients $(A,B,C)$ are estimated through calibration using paired HF-radar and buoy measurements.
+\vspace{0.3cm}
+\item Rearranging the quadratic model gives
+
+\begin{equation}
+AH_s^2 + BH_s + (C - E^{+}_{0,n}) \simeq 0
+\label{eq:quadratic_rearranged}
+\end{equation}
+
+\end{itemize}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{}
+
+\begin{itemize}
+
+\item Solving for $H_s$ yields
+
+\begin{equation}
+H_s
+=
+\frac{
+-B
+\pm
+\sqrt{
+B^2 - 4A(C - E^{+}_{0,n})
+}
+}{
+2A
+}
+\label{eq:quadratic_solution}
+\end{equation}
+
+\vspace{0.3cm}
+
+\item Since SWH is physically real-valued, the magnitude of the real component is retained if the resulted solution for the SWH from Equation ~\ref{eq:quadratic_solution} were to be imaginary in nature.
+
+\begin{equation}
+\Re(H_s)
+=
+\left|
+\frac{-B}{2A}
+\right|
+\label{eq:real_component}
+\end{equation}
+
+\end{itemize}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{}
+
+\begin{itemize}
+
+\item This quadratic inversion is applied to all voltage samples to suppress second-order scattering effects.
+
+\vspace{0.3cm}
+
+\item Corrected voltages are sorted within each time segment.
+
+\vspace{0.3cm}
+
+\item The top-$M$ ranked samples are retained as robust features.
+
+\vspace{0.3cm}
+
+\item A least-squares estimator is trained between radar features and buoy-derived SWH.
+
+\begin{equation}
+\mathbf{w}_{opt}
+=
+\arg\min
+\left\|
+\mathbf{Ew} - \mathbf{h}
+\right\|_2
+\label{eq:lse_problem}
+\end{equation}
+
+\end{itemize}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{}
+
+\begin{itemize}
+
+\item The optimal weights are obtained using the closed-form least-squares solution
+
+\begin{equation}
+\mathbf{w}_{opt}
+=
+(\mathbf{E}^{T}\mathbf{E})^{-1}
+\mathbf{E}^{T}\mathbf{h}.
+\label{eq:lse_solution}
+\end{equation}
+
+\vspace{0.3cm}
+
+\item Predictions are then computed and a ReLU operation is finally applied to enforce non-negative SWH estimates.
+
+
+\begin{equation}
+\mathbf{h}_{opt}
+=
+\mathbf{E}\mathbf{w}_{opt}.
+\label{eq:prediction}
+\end{equation}
+
+\begin{equation}
+\mathbf{H}_{s}
+=
+ReLU(\mathbf{E}\mathbf{w}_{opt}.
+\label{eq:prediction})
+\end{equation}
+
+\end{itemize}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%% Ex[erimental Setup and Dataset] %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Experimental Setup and Dataset}
+\begin{itemize}
+    \item Experiments utilized 335 hours of field data from the Argentia HF radar site, Newfoundland, where 4096 beamformed radar samples per hour were mapped to the corresponding buoy-derived hourly SWH value.
+\end{itemize}
+\begin{columns}[T]
+
+% LEFT COLUMN
+\begin{column}{0.3\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{ArgentiaRadarBuoyLocation.png}
+\end{center}
+\end{column}
+
+% RIGHT COLUMN
+\begin{column}{0.4\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{ula.jpg}
+\end{center}
+\end{column}
+\end{columns}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%% Experiments %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Experimental Method}
+\begin{itemize}
+    \item Sort ordered statistics for the received voltage magnitudes in increasing order:
+    
+    \begin{equation} 
+        E^{+}_{0,n,(upper,1)} \leq E^{+}_{0,n,(upper,2)} \leq \cdots \leq E^{+}_{0,n,(upper,N-1)} \leq E^{+}_{0,n,(upper,N)} 
+    \label{eq:ordered_energy}
+    \end{equation}
+       \vspace{0.3cm}
+\item To suppress clutter, only the top-$M$ highest-ranked ordered voltage magnitudes are retained for weighted linear combination.
+    
+    \begin{equation} 
+        Ew = h
+    \label{eq:voltage_weight_product}
+    \end{equation}
+    
+    where the matrix $E$ is
+    
+    \begin{equation}
+        E_{ij} = E^{+}_{0,n,(upper,N+1-j)}(t_i)
+    \label{eq:energy_matrix}
+    \end{equation}
+
+    with $N + 1 - j$ denoting the rank of the voltage magnitude in the time interval starting at time $t_i$.
+
+\end{itemize}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%% Experiments %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{}
+\begin{itemize}
+
+    \item Take $K \geq M$ time intervals so that $1 \leq i \leq K$ and take the $M$ highest ranks of the voltage magnitudes $E^{+}_{0,n,(upper,N+1-j)}$ with $1 \leq j \leq M$. 
+    \vspace{0.3cm}
+    \item Vector $w$ retrieved by finding the least-squares solution is the vector of weights $w_j$ in Equation \ref{eq:voltage_weight_product}.
+    \vspace{0.3cm}
+    \item $h$ is the vector of computed SWHs, $h_i$ the measured SWH in the $i^{th}$ time interval. 
+    \vspace{0.3cm}
+    \item Linear combinations with optimal weights considering the rank subsets up to the 256th largest electrical magnitudes out of 4096 available ranks per hour was separately evaluated.
+    \vspace{0.3cm}
+    \item Moving average smoothing was performed on the result, with window sizes between 1 and 49.
+
+\end{itemize}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%% Results %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Results}
+
+\begin{itemize}
+
+\item The minimum RMSE obtained was 18.7 cm, achieved using the imaginary components of the received voltages corresponding to the top 196 ranked voltage magnitudes.
+
+\vspace{0.4cm}
+
+\begin{table}
+\centering
+\caption{Performance Summary}
+\label{tab:performance_summary}
+
+\vspace{-0.6cm}
+
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Input Data} & \textbf{Rank Subset} & \textbf{Min. RMSE (cm)} \\
+\hline
+Magnitudes & 219 & 19.4 \\
+\hline
+Imaginary Components & 196 & 18.7 \\
+\hline
+Real Components & 243 & 19.3 \\
+\hline
+\end{tabular}
+
+\end{table}
+
+\end{itemize}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%% Results %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{}
+
+\begin{columns}[T]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% LEFT COLUMN
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{column}{0.65\textwidth}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{imag_quad.png}
+\caption{Predicted versus buoy-derived SWH after quadratic compensation.}
+\label{fig:quadratic_prediction}
+\end{figure}
+
+\end{column}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% RIGHT COLUMN
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{column}{0.33\textwidth}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{corelation.png}
+\caption{Correlation between estimated and measured SWH.}
+\label{fig:swh_correlation}
+\end{figure}
+
+\end{column}
+
+\end{columns}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Conclusion}
+
+\begin{itemize}
+
+\item A physics-guided framework for HF-radar SWH estimation incorporating second-order scattering effects was presented.
+
+\vspace{0.3cm}
+
+\item A quadratic voltage-to-wave-height mapping was used to compensate for non-linear scattering behaviour.
+
+\vspace{0.3cm}
+
+\item Rank-based feature selection and least-squares reconstruction enabled robust SWH estimation from radar voltage time-series.
+
+\vspace{0.3cm}
+
+\item Experimental validation on 335 hours of field data achieved a minimum RMSE of 18.7 cm.
+
+\vspace{0.3cm}
+
+\item The results demonstrate the potential of direct time-domain HF-radar processing for practical ocean wave monitoring.
+
+\end{itemize}
+
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[allowframebreaks]{References}
+\printbibliography
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\end{document}
